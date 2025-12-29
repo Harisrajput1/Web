@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calculator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg: #0a0b10;
+            --glass: rgba(255, 255, 255, 0.08);
+            --accent: #00e5ff;
+            --btn-num: #1c1c1e;
+        }
+
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            background: var(--bg); color: white; overflow: hidden; font-family: sans-serif;
+        }
+
+        /* Logic to prevent flash */
+        #screen-setup, #screen-vault, .sub-page { display: none; }
+        .app-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; flex-direction: column; }
+
+        /* CALCULATOR */
+        .calc-display { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; padding: 40px 30px; }
+        .main-text { font-size: 70px; font-weight: 200; }
+        .calc-keyboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 20px; background: #000; }
+        .c-btn { border: none; border-radius: 50%; font-size: 28px; height: 70px; width: 70px; display: flex; align-items: center; justify-content: center; background: var(--btn-num); color: white; margin: auto; }
+        .bg-op { color: var(--accent); background: #002f3a; }
+        .bg-eq { background: linear-gradient(135deg, #00c6ff, #0072ff); }
+
+        /* VAULT GRID */
+        .vault-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 25px; }
+        .v-card { 
+            background: var(--glass); border: 1px solid rgba(255,255,255,0.1); 
+            border-radius: 24px; padding: 30px 10px; text-align: center;
+            backdrop-filter: blur(20px);
+        }
+        .v-card i { font-size: 32px; margin-bottom: 12px; display: block; color: var(--accent); }
+
+        /* SUB PAGES */
+        .sub-page { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 100; flex-direction: column; }
+        .sub-head { padding: 20px; border-bottom: 1px solid #222; display: flex; align-items: center; gap: 20px; }
+        .grid-media { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 10px; overflow-y: auto; }
+        
+        .media-container { width: 100%; aspect-ratio: 1; background: #111; border-radius: 12px; overflow: hidden; position: relative; border: 1px solid #333; }
+        .media-item { width: 100%; height: 100%; object-fit: cover; }
+        
+        /* Video play icon overlay */
+        .vid-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 30px; color: white; opacity: 0.8; pointer-events: none; }
+
+        .float-btn { position: absolute; bottom: 40px; right: 30px; width: 65px; height: 65px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: black; font-size: 28px; border: none; box-shadow: 0 8px 20px rgba(0,229,255,0.4); }
+
+        .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #333; margin: 0 5px; }
+        .dot.filled { background: var(--accent); border-color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <script>
+        var hasPass = localStorage.getItem("v_pass");
+        document.write(`<style>#screen-${hasPass ? 'calc' : 'setup'} { display: flex; }</style>`);
+    </script>
+
+    <div id="screen-setup" class="app-screen">
+        <div style="margin: auto; text-align: center;">
+            <h2 style="font-weight: 300;">Set Secret PIN</h2>
+            <div style="display: flex; justify-content: center; margin: 20px 0;">
+                <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; width: 280px; margin: auto;">
+                <button class="c-btn" onclick="stIn('1')">1</button><button class="c-btn" onclick="stIn('2')">2</button><button class="c-btn" onclick="stIn('3')">3</button>
+                <button class="c-btn" onclick="stIn('4')">4</button><button class="c-btn" onclick="stIn('5')">5</button><button class="c-btn" onclick="stIn('6')">6</button>
+                <button class="c-btn" onclick="stIn('7')">7</button><button class="c-btn" onclick="stIn('8')">8</button><button class="c-btn" onclick="stIn('9')">9</button>
+                <button class="c-btn" style="color:red" onclick="stCl()">C</button><button class="c-btn" onclick="stIn('0')">0</button>
+                <button class="c-btn" style="background:var(--accent); color:black" onclick="saveP()"><i class="fas fa-check"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-calc" class="app-screen">
+        <div class="calc-display">
+            <div id="c-hist" style="color:#555; font-size:20px; height:25px"></div>
+            <div id="c-main" class="main-text">0</div>
+        </div>
+        <div class="calc-keyboard">
+            <button class="c-btn" onclick="calc('C')">AC</button><button class="c-btn" onclick="calc('B')">DEL</button><button class="c-btn" onclick="calc('%')">%</button><button class="c-btn bg-op" onclick="calc('/')">÷</button>
+            <button class="c-btn" onclick="calc('7')">7</button><button class="c-btn" onclick="calc('8')">8</button><button class="c-btn" onclick="calc('9')">9</button><button class="c-btn bg-op" onclick="calc('*')">×</button>
+            <button class="c-btn" onclick="calc('4')">4</button><button class="c-btn" onclick="calc('5')">5</button><button class="c-btn" onclick="calc('6')">6</button><button class="c-btn bg-op" onclick="calc('-')">−</button>
+            <button class="c-btn" onclick="calc('1')">1</button><button class="c-btn" onclick="calc('2')">2</button><button class="c-btn" onclick="calc('3')">3</button><button class="c-btn bg-op" onclick="calc('+')">+</button>
+            <button class="c-btn" onclick="calc('0')" style="grid-column: span 2; width: 155px; border-radius: 40px;">0</button><button class="c-btn" onclick="calc('.')">.</button><button class="c-btn bg-eq" onclick="calc('=')">=</button>
+        </div>
+    </div>
+
+    <div id="screen-vault" class="app-screen">
+        <div style="padding: 50px 25px 10px;">
+            <h1 style="margin:0;">Gallery Vault</h1>
+            <p style="color:#777">Locked Content</p>
+        </div>
+        <div class="vault-grid">
+            <div class="v-card" onclick="openP('pg-img')"><i class="fas fa-image"></i><span>Photos</span></div>
+            <div class="v-card" onclick="openP('pg-vid')"><i class="fas fa-video" style="color: #e91e63;"></i><span>Videos</span></div>
+            <div class="v-card" onclick="location.reload()"><i class="fas fa-power-off" style="color:red"></i><span>Lock</span></div>
+        </div>
+    </div>
+
+    <div id="pg-img" class="sub-page">
+        <div class="sub-head"><i class="fas fa-arrow-left" onclick="closeP('pg-img')"></i>Photos</div>
+        <div id="grid-img" class="grid-media"></div>
+        <button class="float-btn" onclick="document.getElementById('file-img').click()"><i class="fas fa-plus"></i></button>
+        <input type="file" id="file-img" hidden accept="image/*" multiple onchange="saveMedia(this, 'img')">
+    </div>
+
+    <div id="pg-vid" class="sub-page">
+        <div class="sub-head"><i class="fas fa-arrow-left" onclick="closeP('pg-vid')"></i>Videos</div>
+        <div id="grid-vid" class="grid-media"></div>
+        <button class="float-btn" onclick="document.getElementById('file-vid').click()"><i class="fas fa-video"></i></button>
+        <input type="file" id="file-vid" hidden accept="video/*" onchange="saveMedia(this, 'vid')">
+    </div>
+
+    <script>
+        let pin = "";
+        let calcVal = "0";
+        let db;
+
+        // Setup PIN
+        function stIn(n) { if(pin.length < 4) { pin += n; updateDots(); } }
+        function stCl() { pin = ""; updateDots(); }
+        function updateDots() {
+            let dots = document.querySelectorAll('.dot');
+            dots.forEach((d, i) => d.classList.toggle('filled', i < pin.length));
+        }
+        function saveP() { if(pin.length === 4) { localStorage.setItem("v_pass", pin); location.reload(); } }
+
+        // Calc Logic
+        function calc(k) {
+            let main = document.getElementById('c-main');
+            let hist = document.getElementById('c-hist');
+            if(k === 'C') { calcVal = "0"; hist.innerText = ""; }
+            else if(k === 'B') { calcVal = calcVal.length > 1 ? calcVal.slice(0, -1) : "0"; }
+            else if(k === '=') {
+                if(calcVal === localStorage.getItem("v_pass")) {
+                    document.getElementById('screen-calc').style.display = 'none';
+                    document.getElementById('screen-vault').style.display = 'flex';
+                } else {
+                    try { hist.innerText = calcVal; calcVal = eval(calcVal.replace('×','*').replace('÷','/')).toString(); } catch { calcVal = "Error"; }
+                }
+            } else { calcVal = (calcVal === "0") ? k : calcVal + k; }
+            main.innerText = calcVal;
+        }
+
+        // DATABASE
+        function initDB() {
+            let req = indexedDB.open("VaultMediaDB", 1);
+            req.onupgradeneeded = e => e.target.result.createObjectStore("files", {keyPath:"id", autoIncrement:true});
+            req.onsuccess = e => { db = e.target.result; loadMedia(); };
+        }
+
+        function saveMedia(input, type) {
+            Array.from(input.files).forEach(file => {
+                let reader = new FileReader();
+                reader.onload = e => {
+                    let tx = db.transaction("files", "readwrite");
+                    tx.objectStore("files").add({type, data: e.target.result});
+                    tx.oncomplete = loadMedia;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function loadMedia() {
+            document.getElementById('grid-img').innerHTML = "";
+            document.getElementById('grid-vid').innerHTML = "";
+            db.transaction("files").objectStore("files").openCursor().onsuccess = e => {
+                let cursor = e.target.result;
+                if(cursor) {
+                    let item = cursor.value;
+                    let container = document.createElement('div');
+                    container.className = 'media-container';
+                    
+                    if(item.type === 'img') {
+                        let img = document.createElement('img');
+                        img.src = item.data; img.className = 'media-item';
+                        container.appendChild(img);
+                        document.getElementById('grid-img').appendChild(container);
+                    } else {
+                        let vid = document.createElement('video');
+                        vid.src = item.data; 
+                        vid.className = 'media-item';
+                        vid.controls = true;
+                        vid.preload = "metadata";
+                        
+                        let icon = document.createElement('i');
+                        icon.className = 'fas fa-play vid-icon';
+                        
+                        container.appendChild(vid);
+                        container.appendChild(icon);
+                        document.getElementById('grid-vid').appendChild(container);
+                        
+                        // Hide play icon when video starts
+                        vid.onplay = () => icon.style.opacity = "0";
+                        vid.onpause = () => icon.style.opacity = "0.8";
+                    }
+                    cursor.continue();
+                }
+            };
+        }
+
+        function openP(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeP(id) { document.getElementById(id).style.display = 'none'; }
+
+        initDB();
+    </script>
+</body>
+  </html>
+  
